@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Flight Directory</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <header class="site-header">
+        <div>
+            <p class="eyebrow">SAM &amp; LOGAN · MIDTERM SPRINT</p>
+            <h1>Flight Directory</h1>
+            <p class="subtitle">Manage cities, airports, passengers, and aircraft.</p>
+        </div>
+        <form id="connection-form" class="connection-form">
+            <label for="api-url">API address</label>
+            <div class="connection-controls">
+                <input id="api-url" name="apiUrl" type="url" value="http://localhost:8080" required>
+                <button type="submit" class="button button-light">Connect</button>
+            </div>
+            <span id="connection-status" class="connection-status" role="status">Connecting…</span>
+        </form>
+    </header>
+
+    <main>
+        <nav id="entity-tabs" class="entity-tabs" aria-label="Entity types"></nav>
+        <section class="panel" aria-labelledby="section-title">
+            <div class="panel-heading">
+                <div>
+                    <p class="eyebrow">DIRECTORY</p>
+                    <h2 id="section-title">Cities</h2>
+                </div>
+                <button id="new-record" type="button" class="button button-primary">＋ Add city</button>
+            </div>
+            <p id="message" class="message" role="status" hidden></p>
+            <div id="form-container" class="form-container" hidden>
+                <form id="record-form">
+                    <div class="form-heading">
+                        <h3 id="form-title">Add city</h3>
+                        <button id="cancel-form" type="button" class="button button-quiet">Cancel</button>
+                    </div>
+                    <div id="form-fields" class="form-fields"></div>
+                    <div class="form-actions">
+                        <button type="submit" class="button button-primary">Save</button>
+                    </div>
+                </form>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead id="table-head"></thead>
+                    <tbody id="table-body"></tbody>
+                </table>
+            </div>
+        </section>
+        <p class="footer-note">Changes are saved directly to the connected API.</p>
+    </main>
+</body>
+</html>
