@@ -69,12 +69,64 @@ const entityConfig = {
             { name: "passengerIds", label: "Passengers", type: "many", source: "passengers" },
             { name: "airportIds", label: "Airports", type: "many", source: "airports" }
         ]
+    },
+    airlines: {
+        label: "Airlines",
+        singular: "airline",
+        path: "/api/airlines",
+        columns: [
+            { label: "Name", value: (row) => row.name },
+            { label: "Code", value: (row) => row.code }
+        ],
+        fields: [
+            { name: "name", label: "Airline name", type: "text", required: true },
+            { name: "code", label: "Airline code", type: "text", required: true }
+        ]
+    },
+    gates: {
+        label: "Gates",
+        singular: "gate",
+        path: "/api/gates",
+        columns: [
+            { label: "Gate", value: (row) => row.gateNumber },
+            { label: "Terminal", value: (row) => row.terminal },
+            { label: "Airport", value: (row) => findById("airports", row.airportId, (item) => `${item.name} (${item.code})`) }
+        ],
+        fields: [
+            { name: "gateNumber", label: "Gate number", type: "text", required: true },
+            { name: "terminal", label: "Terminal", type: "text", required: true },
+            { name: "airportId", label: "Airport", type: "select", source: "airports", required: true }
+        ]
+    },
+    flights: {
+        label: "Flights",
+        singular: "flight",
+        path: "/api/flights",
+        columns: [
+            { label: "Flight", value: (row) => row.flightNumber },
+            { label: "Direction", value: (row) => row.direction },
+            { label: "Scheduled", value: (row) => formatFlightTime(row.scheduledTime) },
+            { label: "Airline", value: (row) => `${row.airlineName} (${row.airlineCode})` },
+            { label: "Airport", value: (row) => findById("airports", row.airportId, (item) => item.code) },
+            { label: "Gate", value: (row) => `${row.gateNumber} · ${row.terminal}` },
+            { label: "Status", value: (row) => row.status }
+        ],
+        fields: [
+            { name: "flightNumber", label: "Flight number", type: "text", required: true },
+            { name: "direction", label: "Direction", type: "select", options: ["ARRIVAL", "DEPARTURE"], required: true },
+            { name: "scheduledTime", label: "Scheduled time", type: "datetime-local", required: true },
+            { name: "status", label: "Status", type: "text", required: true },
+            { name: "airportId", label: "Airport", type: "select", source: "airports", required: true },
+            { name: "airlineId", label: "Airline", type: "select", source: "airlines", required: true },
+            { name: "gateId", label: "Gate", type: "select", source: "gates", required: true }
+        ]
     }
 };
 
-const records = { cities: [], airports: [], passengers: [], aircraft: [] };
+const records = { cities: [], airports: [], passengers: [], aircraft: [], airlines: [], gates: [], flights: [] };
 let activeEntity = "cities";
 let editingId = null;
+let selectedAirportId = null;
 
 const apiUrlInput = document.querySelector("#api-url");
 const connectionStatus = document.querySelector("#connection-status");
@@ -88,6 +140,10 @@ const recordForm = document.querySelector("#record-form");
 const formTitle = document.querySelector("#form-title");
 const formFields = document.querySelector("#form-fields");
 const newRecordButton = document.querySelector("#new-record");
+const boardAirport = document.querySelector("#board-airport");
+const boardStatus = document.querySelector("#board-status");
+const arrivalsBody = document.querySelector("#arrivals-body");
+const departuresBody = document.querySelector("#departures-body");
 
 function apiBase() {
     return apiUrlInput.value.trim().replace(/\/+$/, "");
@@ -131,16 +187,22 @@ async function fetchCities() {
 }
 
 async function loadRecords() {
-    const [cities, airports, passengers, aircraft] = await Promise.all([
+    const [cities, airports, passengers, aircraft, airlines, gates, flights] = await Promise.all([
         fetchCities(),
         request("/api/airports"),
         request("/api/passengers"),
-        request("/api/aircraft")
+        request("/api/aircraft"),
+        request("/api/airlines"),
+        request("/api/gates"),
+        request("/api/flights")
     ]);
     records.cities = cities;
     records.airports = airports;
     records.passengers = passengers;
     records.aircraft = aircraft;
+    records.airlines = airlines;
+    records.gates = gates;
+    records.flights = flights;
 }
 
 function relatedNames(entity, ids, labelFor) {
@@ -223,6 +285,89 @@ function renderTable() {
     });
 }
 
+function renderAirportPicker() {
+    boardAirport.replaceChildren();
+    if (!records.airports.length) {
+        const option = element("option", "", "No airports available");
+        option.value = "";
+        boardAirport.append(option);
+        boardAirport.disabled = true;
+        selectedAirportId = null;
+        return;
+    }
+
+    if (!records.airports.some((airport) => airport.id === selectedAirportId)) {
+        selectedAirportId = records.airports[0].id;
+    }
+    records.airports.forEach((airport) => {
+        const option = element("option", "", `${airport.name} (${airport.code})`);
+        option.value = airport.id;
+        boardAirport.append(option);
+    });
+    boardAirport.value = String(selectedAirportId);
+    boardAirport.disabled = false;
+}
+
+function render() {
+    renderTabs();
+    renderTable();
+    renderAirportPicker();
+}
+
+function formatFlightTime(value) {
+    return value ? new Date(value).toLocaleString() : "—";
+}
+
+async function loadAirportBoard() {
+    const airportId = selectedAirportId;
+    const requestId = ++boardRequestId;
+    arrivalsBody.replaceChildren();
+    departuresBody.replaceChildren();
+    if (airportId === null) {
+        boardStatus.textContent = "Add an airport and connect to view its schedule.";
+        return;
+    }
+
+    boardStatus.textContent = "Loading flight schedule…";
+    try {
+        const flights = await request(`/api/airports/${airportId}/flights`);
+        if (requestId !== boardRequestId) {
+            return;
+        }
+        renderFlightList(arrivalsBody, flights.filter((flight) => flight.direction === "ARRIVAL"));
+        renderFlightList(departuresBody, flights.filter((flight) => flight.direction === "DEPARTURE"));
+        const airport = records.airports.find((item) => item.id === airportId);
+        boardStatus.textContent = `${airport ? `${airport.name} (${airport.code})` : "Selected airport"} · ${flights.length} scheduled flight${flights.length === 1 ? "" : "s"}`;
+    } catch (error) {
+        if (requestId === boardRequestId) {
+            boardStatus.textContent = `Could not load this airport's flights: ${error.message}`;
+        }
+    }
+}
+
+function renderFlightList(target, flights) {
+    target.replaceChildren();
+    if (!flights.length) {
+        const row = element("tr");
+        row.append(element("td", "empty-state", "No scheduled flights."));
+        row.firstElementChild.colSpan = 5;
+        target.append(row);
+        return;
+    }
+
+    flights.forEach((flight) => {
+        const row = element("tr");
+        row.append(
+            element("td", "", formatFlightTime(flight.scheduledTime)),
+            element("td", "", flight.flightNumber),
+            element("td", "", `${flight.airlineName} (${flight.airlineCode})`),
+            element("td", "", `${flight.gateNumber} · ${flight.terminal}`),
+            element("td", "", flight.status)
+        );
+        target.append(row);
+    });
+}
+
 function fieldWrapper(label, wide = false) {
     return element("div", wide ? "field field-wide" : "field");
 }
@@ -264,9 +409,12 @@ function addField(field, currentValue) {
         placeholder.value = "";
         placeholder.disabled = true;
         input.append(placeholder);
-        records[field.source].forEach((option) => {
-            const choice = element("option", "", optionLabel(field.source, option));
-            choice.value = option.id;
+        const choices = field.source
+            ? records[field.source].map((option) => ({ value: option.id, label: optionLabel(field.source, option) }))
+            : field.options.map((option) => ({ value: option, label: option }));
+        choices.forEach((option) => {
+            const choice = element("option", "", option.label);
+            choice.value = option.value;
             input.append(choice);
         });
     } else {
@@ -298,6 +446,12 @@ function optionLabel(entity, record) {
     if (entity === "passengers") {
         return `${record.firstName} ${record.lastName}`;
     }
+    if (entity === "airlines") {
+        return `${record.name} (${record.code})`;
+    }
+    if (entity === "gates") {
+        return `${record.gateNumber} · ${record.terminal}`;
+    }
     return `${record.type} — ${record.airlineName}`;
 }
 
@@ -306,7 +460,10 @@ function openForm(record = null) {
     const config = entityConfig[activeEntity];
     formTitle.textContent = `${editingId === null ? "Add" : "Edit"} ${config.singular}`;
     formFields.replaceChildren();
-    config.fields.forEach((field) => addField(field, record ? record[field.name] : undefined));
+    config.fields.forEach((field) => {
+        const currentValue = record ? record[field.name] : undefined;
+        addField(field, field.type === "datetime-local" && currentValue ? currentValue.slice(0, 16) : currentValue);
+    });
     formContainer.hidden = false;
     clearMessage();
     formContainer.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -343,7 +500,8 @@ function formPayload(formData) {
         } else if (field.type === "number") {
             payload[field.name] = Number(formData.get(field.name));
         } else if (field.type === "select") {
-            payload[field.name] = Number(formData.get(field.name));
+            const value = formData.get(field.name);
+            payload[field.name] = field.source ? Number(value) : String(value);
         } else {
             payload[field.name] = String(formData.get(field.name)).trim();
         }
@@ -356,6 +514,7 @@ async function refresh(successText) {
     try {
         await loadRecords();
         render();
+        await loadAirportBoard();
         connectionStatus.textContent = "Connected";
         if (successText) {
             showMessage(successText, "success");
@@ -366,8 +525,14 @@ async function refresh(successText) {
     }
 }
 
+let boardRequestId = 0;
+
 newRecordButton.addEventListener("click", () => openForm());
 document.querySelector("#cancel-form").addEventListener("click", closeForm);
+boardAirport.addEventListener("change", () => {
+    selectedAirportId = Number(boardAirport.value);
+    loadAirportBoard();
+});
 
 document.querySelector("#connection-form").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -417,6 +582,6 @@ tableBody.addEventListener("click", async (event) => {
     }
 });
 
-renderTabs();
-renderTable();
+render();
+renderAirportPicker();
 refresh();

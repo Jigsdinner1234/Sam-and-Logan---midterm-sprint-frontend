@@ -84,6 +84,63 @@ main {
     margin: 32px auto;
 }
 
+.flight-board {
+    margin-bottom: 24px;
+}
+
+.airport-picker {
+    min-width: min(100%, 300px);
+}
+
+.airport-picker label {
+    display: block;
+    margin-bottom: 6px;
+    color: #435665;
+    font-size: 0.82rem;
+    font-weight: 650;
+}
+
+.airport-picker select {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid #cbd7de;
+    border-radius: 6px;
+    color: #172a3a;
+    background: #fff;
+}
+
+.board-status {
+    margin: -4px 0 16px;
+    color: #617482;
+    font-size: 0.85rem;
+}
+
+.board-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.board-column {
+    min-width: 0;
+}
+
+.board-column h3 {
+    margin: 0 0 8px;
+    color: #147d78;
+    font-size: 1rem;
+}
+
+.board-column th,
+.board-column td {
+    padding: 10px 8px;
+}
+
+.board-column td {
+    white-space: nowrap;
+}
+
 .entity-tabs {
     display: flex;
     gap: 8px;
@@ -346,6 +403,19 @@ td {
     }
 
     .form-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .panel-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .airport-picker {
+        width: 100%;
+    }
+
+    .board-grid {
         grid-template-columns: 1fr;
     }
 

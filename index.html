@@ -25,6 +25,41 @@
     </header>
 
     <main>
+        <section class="flight-board panel" aria-labelledby="flight-board-title">
+            <div class="panel-heading">
+                <div>
+                    <p class="eyebrow">AIRPORT SCHEDULE</p>
+                    <h2 id="flight-board-title">Arrivals &amp; departures</h2>
+                </div>
+                <div class="airport-picker">
+                    <label for="board-airport">Airport</label>
+                    <select id="board-airport" aria-describedby="board-status" disabled>
+                        <option value="">Connect to load airports</option>
+                    </select>
+                </div>
+            </div>
+            <p id="board-status" class="board-status" role="status">Connect to the API to load flight information.</p>
+            <div class="board-grid">
+                <section class="board-column" aria-labelledby="arrivals-title">
+                    <h3 id="arrivals-title">Arrivals</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Time</th><th>Flight</th><th>Airline</th><th>Gate</th><th>Status</th></tr></thead>
+                            <tbody id="arrivals-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+                <section class="board-column" aria-labelledby="departures-title">
+                    <h3 id="departures-title">Departures</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Time</th><th>Flight</th><th>Airline</th><th>Gate</th><th>Status</th></tr></thead>
+                            <tbody id="departures-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </section>
         <nav id="entity-tabs" class="entity-tabs" aria-label="Entity types"></nav>
         <section class="panel" aria-labelledby="section-title">
             <div class="panel-heading">

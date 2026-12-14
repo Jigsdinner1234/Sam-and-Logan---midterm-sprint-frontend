@@ -1,8 +1,9 @@
 # Flight Directory frontend
 
-A standalone, dependency-free web interface for the Spring Boot API. It supports
-creating, viewing, editing, and deleting cities, airports, passengers, and
-aircraft, including their relationships.
+A standalone, dependency-free web interface for the Spring Boot API. It includes
+an airport-selectable arrivals/departures board and supports creating, viewing,
+editing, and deleting cities, airports, passengers, aircraft, airlines, gates,
+and flights.
 
 ## Run locally
 
