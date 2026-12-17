@@ -7,10 +7,8 @@ flights.
 
 ## Run locally
 
-1. Start PostgreSQL, then start the backend API from its project root. Configure
-   `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and
-   `SPRING_DATASOURCE_PASSWORD` in the backend environment; see the backend
-   repository README for PostgreSQL setup.
+1. Start the backend API from its project root. It uses the existing file-backed
+   H2 database by default; there is no separate database server to start.
 
    ```powershell
    mvn spring-boot:run
@@ -23,11 +21,13 @@ flights.
    npm run dev
    ```
 
-3. Open `http://127.0.0.1:5173`. The dashboard connects to
+3. Open the URL printed by Vite (currently `http://127.0.0.1:5174` because port
+   5173 is occupied). The dashboard connects to
    `http://localhost:8080` by default; change the API address in the top bar if
    needed.
 
-The API allows browser requests from `localhost:5173` and `127.0.0.1:5173`.
+The API allows browser requests from ports 5173 and 5174 on `localhost` and
+`127.0.0.1`.
 If the frontend is hosted on another origin, configure the API's CORS allowlist
 for that origin before connecting.
 
